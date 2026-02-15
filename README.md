@@ -317,3 +317,121 @@ n8n-queue-project/
 For n8n-specific issues, refer to the [official n8n documentation](https://docs.n8n.io/).
 
 For project-specific issues, please open an issue in the [GitHub repository](https://github.com/lucenarenato/n8n-queue-project).
+
+## Ação recomendada (rápida, segura):
+
+Preferir IPv4 no sistema (não invasivo) — edite gai.conf para descomentar a linha que prioriza IPv4:
+```sh
+sudo cp /etc/gai.conf /etc/gai.conf.bak
+sudo sed -i 's/^#\\s*precedence ::ffff:0:0\\/96\\s*100/precedence ::ffff:0:0\\/96 100/' /etc/gai.conf
+```
+
+Reinicie o Docker:
+`sudo systemctl restart docker`
+
+Tente novamente:
+```sh
+docker pull n8nio/n8n:latest
+docker-compose up
+```
+
+Se preferir não alterar gai.conf, alternativa temporária:
+
+Desative IPv6 no host (temporário, mais intrusivo):
+```sh
+sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1
+sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1
+sudo systemctl restart docker
+```
+
+(Para reativar, substitua 1 por 0.)
+
+
+### permissões da pasta n8n-data para o usuário node do container e reiniciar os serviços.
+
+```sh
+ls -ld ./n8n-data || true
+
+echo '--- uid/gid do usuário node no image n8nio/n8n:latest ---'
+
+docker run --rm --entrypoint id n8nio/n8n:latest node || true
+
+echo '
+--- ajustando propriedade e permissões (pode pedir sudo) ---'
+
+sudo chown -R 1000:1000 ./n8n-data || true
+sudo chmod -R u+rwX,go+rX ./n8n-data || true
+
+echo '
+--- reiniciando serviços ---'
+docker-compose up -d
+
+echo '
+--- status após reinício ---'
+docker-compose ps
+
+echo '
+--- últimos logs do editor ---'
+docker-compose logs n8n-editor --tail 200 || true
+
+docker run --rm --entrypoint id n8nio/n8n:latest node || true
+
+sudo chown -R 1000:1000 ./n8n-data || true
+sudo chmod -R u+rwX,go+rX ./n8n-data || true
+
+docker-compose up -d
+
+docker-compose ps
+
+docker-compose logs n8n-editor --tail 200 || true
+docker-compose up -d
+
+docker-compose ps
+
+docker-compose logs n8n-editor --tail 200 || true
+
+docker-compose ps
+docker-compose logs n8n-editor --tail 200
+
+curl -I http://localhost:5678/
+
+# no n8n crie um Workflow com nó Webhook (POST), copie a URL fornecida
+curl -X POST 'http://localhost:5678/webhook/YOUR_PATH_HERE' \
+  -H 'Content-Type: application/json' \
+  -d '{"test":"ok"}'
+
+curl -I http://localhost:5678/ -s -S -D - -o /dev/null || true  
+curl -I http://localhost:5678/ || true
+```
+
+## all of the workflows of n8n i could find (also from the site itself)
+- https://github.com/lucenarenato/n8n-workflows
+
+📥 Como Usar Este Template
+Salve o JSON em um arquivo (ex: analise-financeira.json)
+
+Importe no n8n:
+
+Acesse seu n8n
+
+Clique em "Workflows" → "Import from File"
+
+Selecione o arquivo JSON
+
+Configure as credenciais:
+
+APIs contábeis 
+
+OpenAI/IA 
+
+Slack/Gmail/Google Drive 
+
+Ajuste os parâmetros:
+
+Thresholds de anomalia
+
+Destinatários de e-mail
+
+Canais do Slack
+
+Ative o workflow

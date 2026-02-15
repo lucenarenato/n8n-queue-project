@@ -1,0 +1,182 @@
+{
+  "name": "Análise Financeira Inteligente",
+  "nodes": [
+    {
+      "name": "Início Manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [250, 300],
+      "parameters": {}
+    },
+    {
+      "name": "Buscar Dados",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [450, 300],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.exemplo.com/financas/mensal",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{$credentials.apiKey}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Calcular Métricas",
+      "type": "n8n-nodes-base.code",
+      "position": [650, 300],
+      "parameters": {
+        "language": "javaScript",
+        "code": "const data = $input.first().json;\n\n// Calcular crescimento\nconst revenue = data.revenue || 0;\nconst prevRevenue = data.previousRevenue || 0;\nconst revenueGrowth = prevRevenue ? ((revenue - prevRevenue) / prevRevenue * 100).toFixed(2) : 0;\n\n// Calcular score de saúde (0-100)\nlet healthScore = 70; // base\nif (revenueGrowth > 10) healthScore += 15;\nif (data.expenses < revenue * 0.7) healthScore += 10;\nif (data.anomalies?.length === 0) healthScore += 5;\n\nreturn [{\n  json: {\n    ...data,\n    revenueGrowth: parseFloat(revenueGrowth),\n    healthScore: Math.min(100, Math.max(0, healthScore)),\n    period: new Date().toLocaleString('pt-BR', { month: 'long', year: 'numeric' })\n  }\n}];"
+      }
+    },
+    {
+      "name": "IA Insights",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "position": [850, 300],
+      "parameters": {
+        "model": "gpt-4",
+        "messages": {
+          "values": [
+            {
+              "role": "user",
+              "content": "Dados financeiros: {{$json}}. Gere análise executiva em JSON: {\"resumo\":\"...\",\"riscos\":[...],\"acoes\":[...]}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Parser JSON",
+      "type": "n8n-nodes-base.code",
+      "position": [1050, 300],
+      "parameters": {
+        "language": "javaScript",
+        "code": "let output = $input.first().json;\nlet aiResponse = output.message?.content || output.text || \"{}\";\n\ntry {\n  const parsed = JSON.parse(aiResponse.replace(/```json|```/g, '').trim());\n  return [{ json: parsed }];\n} catch (e) {\n  return [{ json: { resumo: \"Erro no parse\", riscos: [], acoes: [] } }];\n}"
+      }
+    },
+    {
+      "name": "Roteador Crítico",
+      "type": "n8n-nodes-base.switch",
+      "position": [1250, 300],
+      "parameters": {
+        "dataPropertyName": "healthScore",
+        "rules": [
+          {
+            "value": "<=50",
+            "outputIndex": 0
+          },
+          {
+            "value": ">=51",
+            "outputIndex": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "Alerta Crítico",
+      "type": "n8n-nodes-base.slack",
+      "position": [1450, 200],
+      "parameters": {
+        "channel": "#alerts",
+        "text": "🚨 ALERTA CRÍTICO: Score {{$json.healthScore}}",
+        "jsonParameters": false
+      }
+    },
+    {
+      "name": "Relatório Normal",
+      "type": "n8n-nodes-base.gmail",
+      "position": [1450, 400],
+      "parameters": {
+        "to": "equipe@empresa.com",
+        "subject": "Relatório Mensal - {{$json.period}}",
+        "html": "<h2>Análise Financeira</h2><p>{{$json.resumo}}</p>"
+      }
+    }
+  ],
+  "connections": {
+    "Início Manual": {
+      "main": [
+        [
+          {
+            "node": "Buscar Dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Dados": {
+      "main": [
+        [
+          {
+            "node": "Calcular Métricas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular Métricas": {
+      "main": [
+        [
+          {
+            "node": "IA Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA Insights": {
+      "main": [
+        [
+          {
+            "node": "Parser JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser JSON": {
+      "main": [
+        [
+          {
+            "node": "Roteador Crítico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Roteador Crítico": {
+      "main": [
+        [
+          {
+            "node": "Alerta Crítico",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Relatório Normal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "versionId": "2.0.0"
+}
