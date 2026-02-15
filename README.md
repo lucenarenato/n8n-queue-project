@@ -42,7 +42,7 @@ The deployment consists of the following services:
 ### 1. Clone and Setup
 
 ```bash
-git clone https://github.com/talvanes/n8n-queue-project.git
+git clone https://github.com/lucenarenato/n8n-queue-project.git
 cd n8n-queue-project
 ```
 
@@ -287,7 +287,7 @@ When contributing to this project:
 
 This project is licensed under a Custom Attribution License.
 
-Copyright (c) 2026 Talvanes Ferreira
+Copyright (c) 2026 Renato Lucena
 
 You are free to use, modify, and distribute this software for any purpose (personal or commercial), with the only requirement being appropriate attribution to the original author. See the [`LICENSE`](LICENSE:1) file for full details.
 
@@ -309,11 +309,11 @@ n8n-queue-project/
 
 ## Author
 
-**Talvanes Ferreira**
-- GitHub: [@talvanes](https://github.com/talvanes)
+**Renato Lucena**
+- GitHub: [@lucenarenato](https://github.com/lucenarenato)
 
 ## Support
 
 For n8n-specific issues, refer to the [official n8n documentation](https://docs.n8n.io/).
 
-For project-specific issues, please open an issue in the [GitHub repository](https://github.com/talvanes/n8n-queue-project).
+For project-specific issues, please open an issue in the [GitHub repository](https://github.com/lucenarenato/n8n-queue-project).
